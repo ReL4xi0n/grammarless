@@ -1,0 +1,30 @@
+[project]
+name = "grammarless"
+version = "0.1.0"
+description = "CLI helpers for a detector-gated article pipeline"
+readme = "README.md"
+authors = [
+    { name = "ReL4xi0n", email = "174218447+ReL4xi0n@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.29.0",
+    "openpyxl>=3.1.5",
+    "python-docx>=1.2.0",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+grammarless = "grammarless.cli:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
