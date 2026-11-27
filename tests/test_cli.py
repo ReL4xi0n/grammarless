@@ -180,3 +180,13 @@ def test_images_command_stores_results_in_meta(env, monkeypatch):
     assert calls["urls"] == ["/a.jpg"] and calls["page_url"] == "https://new.example/title-one/"
     assert calls["dest"] == env / "output" / "0001-title-one" / "images"
     assert res[0]["ok"] and read_meta(env, no)["images"][0]["file"] == "images/img01.jpg"
+
+
+def test_package_writes_docx_and_meta_fields(env):
+    from conftest import META_TITLE
+    no = out(run("next"))["no"]
+    write_article(env, no, build_article())
+    res = out(run("package", str(no)))
+    assert (env / "output" / "0001-title-one" / "article.docx").exists()
+    assert res["docx"].endswith("article.docx")
+    assert read_meta(env, no)["meta_title"] == META_TITLE

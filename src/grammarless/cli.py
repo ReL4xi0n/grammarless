@@ -14,6 +14,7 @@ from grammarless.article import measured_paragraphs, measured_text, parse_articl
 from grammarless.config import Config, load_config
 from grammarless.images import download_images
 from grammarless.keywords import pick_keywords
+from grammarless.package import build_docx
 from grammarless.sheet import Row, load_rows
 from grammarless.store import Store
 from grammarless.urls import slugify, to_beta_url
@@ -179,6 +180,18 @@ def images_cmd(no: int, urls_file: Path = typer.Option(..., help="One image URL 
     results = download_images(urls, page, d / "images")
     _update_meta(d, images=results)
     _emit(results)
+
+
+@app.command("package")
+def package_cmd(no: int) -> None:
+    """Write article.docx and copy meta title/description into meta.json."""
+    cfg = _cfg()
+    d = _article_dir(cfg, _row(cfg, no))
+    a = _read_article(d)
+    out_path = d / "article.docx"
+    build_docx(a, d, out_path)
+    _update_meta(d, meta_title=a.meta.get("meta_title", ""), meta_description=a.meta.get("meta_description", ""))
+    _emit({"docx": str(out_path)})
 
 
 @app.command("edit")
