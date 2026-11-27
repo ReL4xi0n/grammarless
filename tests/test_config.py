@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from grammarless.config import load_config
@@ -28,3 +30,10 @@ def test_lists_become_tuples(tmp_path):
 def test_missing_file_raises_clear_error(tmp_path):
     with pytest.raises(FileNotFoundError, match="config.toml"):
         load_config(tmp_path / "config.toml")
+
+
+def test_relative_config_path_gives_absolute_paths(tmp_path, monkeypatch):
+    (tmp_path / "config.toml").write_text('excel_path="a"\ndb_path="d.db"\noutput_dir="o"\n')
+    monkeypatch.chdir(tmp_path)
+    c = load_config(Path("config.toml"))
+    assert c.output_dir.is_absolute() and c.output_dir == tmp_path / "o"

@@ -34,7 +34,7 @@ def load_config(path: Path = Path("config.toml")) -> Config:
     raw = tomllib.loads(path.read_text(encoding="utf-8"))
     known = {f.name for f in fields(Config)}
     values = {k: v for k, v in raw.items() if k in known}
-    base = path.parent
+    base = path.resolve().parent
     for key in _PATH_FIELDS:
         if key in values:
             values[key] = base / values[key]
