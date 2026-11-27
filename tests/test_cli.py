@@ -163,3 +163,20 @@ def test_rebuild_db_restores_from_meta(env):
     out(run("rebuild-db"))
     assert status_of(env, no) == "done"
     assert Store(env / "data" / "g.db").rounds(no)[0]["score"] == 12.0
+
+
+def test_images_command_stores_results_in_meta(env, monkeypatch):
+    import grammarless.cli as cli_mod
+    calls = {}
+
+    def fake(urls, page_url, dest, client=None):
+        calls.update(urls=urls, page_url=page_url, dest=dest)
+        return [{"url": urls[0], "file": "images/img01.jpg", "ok": True, "error": None}]
+
+    monkeypatch.setattr(cli_mod, "download_images", fake)
+    no = out(run("next"))["no"]
+    (env / "urls.txt").write_text("/a.jpg\n\n", encoding="utf-8")
+    res = out(run("images", str(no), "--urls-file", "urls.txt"))
+    assert calls["urls"] == ["/a.jpg"] and calls["page_url"] == "https://new.example/title-one/"
+    assert calls["dest"] == env / "output" / "0001-title-one" / "images"
+    assert res[0]["ok"] and read_meta(env, no)["images"][0]["file"] == "images/img01.jpg"

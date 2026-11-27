@@ -12,6 +12,7 @@ import typer
 
 from grammarless.article import measured_paragraphs, measured_text, parse_article
 from grammarless.config import Config, load_config
+from grammarless.images import download_images
 from grammarless.keywords import pick_keywords
 from grammarless.sheet import Row, load_rows
 from grammarless.store import Store
@@ -165,6 +166,19 @@ def record_cmd(no: int, score: float = typer.Option(...),
                                          "word_count": wc, "measured_at": datetime.now().isoformat(timespec="seconds")}]
     _update_meta(d, rounds=rounds, status=status)
     _emit({"round": round_no, "score": score, "pass": passed, "rounds_left": left})
+
+
+@app.command("images")
+def images_cmd(no: int, urls_file: Path = typer.Option(..., help="One image URL per line")) -> None:
+    """Download images from the beta page into <article>/images/."""
+    cfg = _cfg()
+    row = _row(cfg, no)
+    d = _article_dir(cfg, row)
+    urls = [u.strip() for u in urls_file.read_text(encoding="utf-8").splitlines() if u.strip()]
+    page = to_beta_url(row.old_url, cfg.old_host, cfg.new_host)
+    results = download_images(urls, page, d / "images")
+    _update_meta(d, images=results)
+    _emit(results)
 
 
 @app.command("edit")
