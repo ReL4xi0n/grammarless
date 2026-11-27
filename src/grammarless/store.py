@@ -42,6 +42,9 @@ class Store:
         self._db.row_factory = sqlite3.Row
         self._db.executescript(_SCHEMA)
 
+    def close(self) -> None:
+        self._db.close()
+
     def set_status(self, no: int, status: Status, reason: str | None = None,
                    now: datetime | None = None) -> None:
         with self._db:
