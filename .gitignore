@@ -1,0 +1,10 @@
+# Allowlist: everything is private unless explicitly listed below.
+/*
+!/.gitignore
+!/README.md
+!/pyproject.toml
+!/uv.lock
+!/src/
+!/tests/
+__pycache__/
+*.pyc
