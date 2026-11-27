@@ -190,3 +190,27 @@ def test_package_writes_docx_and_meta_fields(env):
     assert (env / "output" / "0001-title-one" / "article.docx").exists()
     assert res["docx"].endswith("article.docx")
     assert read_meta(env, no)["meta_title"] == META_TITLE
+
+
+def test_record_refused_when_article_already_done(env):
+    no = out(run("next"))["no"]
+    run("record", str(no), "--score", "12")
+    r = run("record", str(no), "--score", "40")
+    assert r.exit_code == 1 and "error" in out(r)
+    assert status_of(env, no) == "done"
+
+
+def test_record_refused_for_article_never_started(env):
+    r = run("record", "3", "--score", "40")
+    assert r.exit_code == 1 and status_of(env, 3) is None
+
+
+def test_bad_host_row_is_skipped_not_looping(tmp_path, monkeypatch):
+    make_xlsx(tmp_path / "s.xlsx", [
+        row(no=1, title="Bad Host", old="http://www.other.example/x/"),
+        row(no=2, title="Good", old="https://old.example/good/"),
+    ])
+    (tmp_path / "config.toml").write_text(CONFIG)
+    monkeypatch.chdir(tmp_path)
+    assert out(run("next"))["no"] == 2
+    assert Store(tmp_path / "data" / "g.db").status_of(1) == "skipped"

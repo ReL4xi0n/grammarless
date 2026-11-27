@@ -165,9 +165,9 @@ def validate(a: Article, keywords: list[str], cfg: Config) -> list[Issue]:
         if k not in norm and k not in noted:
             add("keyword_missing", f"Keyword not used: {kw!r}")
     for p in cfg.banned_phrases:
-        if _phrase_re(p).search(norm):
+        if _phrase_re(normalize(p)).search(norm):
             add("banned_phrase", f"Banned phrase: {p!r}")
     for w in cfg.uk_spellings:
-        if _phrase_re(w, r"(?:s|d)?").search(norm):
+        if _phrase_re(normalize(w), r"(?:s|d)?").search(norm):
             add("uk_spelling", f"UK spelling: {w!r}")
     return issues

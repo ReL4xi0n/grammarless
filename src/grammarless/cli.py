@@ -99,12 +99,18 @@ def next_cmd() -> None:
         arts, meas = s.articles_finished_today(now), s.measurements_today(now)
         if arts >= cfg.max_articles_per_day or meas >= cfg.max_measurements_per_day:
             _emit({"stop": "budget", "articles_today": arts, "measurements_today": meas}, EXIT_BUDGET)
-        row = s.next_row(load_rows(cfg.excel_path))
-        if row is None:
-            _emit({"stop": "finished", "summary": s.summary()}, EXIT_FINISHED)
+        rows = load_rows(cfg.excel_path)
+        while True:
+            row = s.next_row(rows)
+            if row is None:
+                _emit({"stop": "finished", "summary": s.summary()}, EXIT_FINISHED)
+            try:
+                beta = to_beta_url(row.old_url, cfg.old_host, cfg.new_host)
+                break
+            except ValueError as e:
+                s.set_status(row.no, "skipped", f"bad old url: {e}")
         s.set_status(row.no, "in_progress")
     slug = slugify(row.no, row.title)
-    beta = to_beta_url(row.old_url, cfg.old_host, cfg.new_host)
     d = cfg.output_dir / slug
     meta = _load_meta(d)
     base = {"no": row.no, "title": row.title, "category": row.category, "slug": slug,
@@ -156,6 +162,10 @@ def record_cmd(no: int, score: float = typer.Option(...),
     ids = [f.strip() for f in flagged.split(",") if f.strip()]
     wc = word_count(measured_text(_read_article(d))) if (d / "article.md").exists() else 0
     with _store(cfg) as s:
+        current = s.status_of(no)
+        if current != "in_progress":
+            _emit({"error": f"article {no} is {current or 'not started'}; record needs in_progress"},
+                  EXIT_ISSUES)
         round_no = len(s.rounds(no)) + 1
         s.record_round(no, round_no, score, ids, wc)
         passed = score <= cfg.target_score

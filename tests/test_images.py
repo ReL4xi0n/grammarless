@@ -29,8 +29,8 @@ def test_duplicate_urls_downloaded_once(tmp_path):
 
 
 def test_extension_from_content_type_when_missing(tmp_path):
-    res = download_images(["https://x/image"], "https://x/", tmp_path, client=client("image/webp"))
-    assert res[0]["file"] == "images/img01.webp"
+    res = download_images(["https://x/image"], "https://x/", tmp_path, client=client("image/gif"))
+    assert res[0]["file"] == "images/img01.gif"
 
 
 def test_non_image_response_is_reported_not_saved(tmp_path):
@@ -47,3 +47,17 @@ def test_numbering_counts_only_successes(tmp_path):
     c = httpx.Client(transport=httpx.MockTransport(handler))
     res = download_images(["https://x/bad.png", "https://x/good.png"], "https://x/", tmp_path, client=c)
     assert [r["file"] for r in res] == [None, "images/img01.png"]
+
+
+def _webp_bytes() -> bytes:
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), "red").save(buf, format="WEBP")
+    return buf.getvalue()
+
+
+def test_webp_is_converted_to_png(tmp_path):
+    res = download_images(["https://x/a.webp"], "https://x/", tmp_path, client=client("image/webp", _webp_bytes()))
+    assert res[0]["file"] == "images/img01.png"
+    assert (tmp_path / "img01.png").read_bytes().startswith(b"\x89PNG")

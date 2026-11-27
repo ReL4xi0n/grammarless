@@ -8,6 +8,19 @@ from dataclasses import dataclass, field
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 _LIST_ITEM = re.compile(r"^(\d+\.|[-*])\s+")
 _IMAGE = re.compile(r"^!\[[^\]]*\]\([^)]*\)\s*$")
+_REFS = re.compile(r"^(references|sources|bibliography)\b", re.IGNORECASE)
+_MD_LINK = re.compile(r"(?<!!)\[([^\]]+)\]\([^)]*\)")
+_MD_STRONG = re.compile(r"(\*\*|__)(.+?)\1")
+_MD_EM = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])")
+_LIST_MARK = re.compile(r"^(\d+\.|[-*])\s+")
+
+
+def clean_inline(text: str) -> str:
+    """Strip inline markdown: links -> link text, bold/italic markers removed, newlines joined."""
+    t = _MD_LINK.sub(r"\1", text)
+    t = _MD_STRONG.sub(r"\2", t)
+    t = _MD_EM.sub(r"\1", t)
+    return t.replace("\n", " ")
 
 
 @dataclass
@@ -137,26 +150,27 @@ def parse_article(md: str) -> Article:
 
 
 def is_references(section: Section) -> bool:
-    return section.level == 2 and section.heading.strip().lower() == "references"
+    heading = clean_inline(section.heading).strip().strip("*_ ")
+    return section.level == 2 and bool(_REFS.match(heading))
 
 
 def _block_text(block: str) -> str | None:
     if is_image(block):
         return None
     if is_table(block):
-        return "\n".join(" ".join(r) for r in table_rows(block))
-    return block
+        return "\n".join(" ".join(clean_inline(c) for c in r) for r in table_rows(block))
+    return clean_inline(_LIST_MARK.sub("", block))
 
 
 def measured_paragraphs(a: Article) -> list[tuple[str, str]]:
     texts: list[str] = []
     if a.h1:
-        texts.append(a.h1)
+        texts.append(clean_inline(a.h1))
     texts += [t for b in a.intro if (t := _block_text(b))]
     for s in a.sections:
         if is_references(s):
             break
-        texts.append(s.heading)
+        texts.append(clean_inline(s.heading))
         texts += [t for b in s.blocks if (t := _block_text(b))]
     return [(f"p{i:02d}", t) for i, t in enumerate(texts, start=1)]
 

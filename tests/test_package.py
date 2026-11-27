@@ -56,3 +56,17 @@ def test_front_matter_not_in_docx(article_dir):
 def test_missing_image_file_is_skipped_with_placeholder(tmp_path):
     build_docx(parse_article(with_image(build_article())), tmp_path, tmp_path / "a.docx")
     assert any("[image missing" in p.text for p in paragraphs(tmp_path / "a.docx"))
+
+
+def test_unsupported_image_becomes_placeholder_not_crash(tmp_path):
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "img01.png").write_bytes(b"not really an image")
+    build_docx(parse_article(with_image(build_article())), tmp_path, tmp_path / "a.docx")
+    assert any("[image unsupported" in p.text for p in paragraphs(tmp_path / "a.docx"))
+
+
+def test_inline_markdown_is_cleaned_in_docx(article_dir):
+    md = build_article().replace("Kitchen scraps", "**Kitchen** [scraps](https://x.example/s)", 1)
+    build_docx(parse_article(md), article_dir, article_dir / "a.docx")
+    text = "\n".join(p.text for p in paragraphs(article_dir / "a.docx"))
+    assert "Kitchen scraps" in text and "](" not in text and "**" not in text

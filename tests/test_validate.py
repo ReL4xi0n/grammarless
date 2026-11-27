@@ -97,3 +97,23 @@ def test_measured_text_excludes_references_and_images(good):
 def test_measured_text_has_no_table_pipes(good):
     t = measured_text(parse_article(good))
     assert "|" not in t and "Grass Green Wet" in t
+
+
+@pytest.mark.parametrize("heading", ["Sources", "References and Further Reading", "References:", "**References**"])
+def test_reference_heading_variants_recognized(good, cfg, heading):
+    md = good.replace("## References", f"## {heading}")
+    assert validate(parse_article(md), KW, cfg) == []
+    assert "https://" not in measured_text(parse_article(md))
+
+
+def test_banned_phrase_with_curly_apostrophe_in_config(good, cfg):
+    from dataclasses import replace
+    c = replace(cfg, banned_phrases=("it\u2019s worth noting",))
+    md = good.replace("Kitchen scraps", "It's worth noting that kitchen scraps", 1)
+    assert "banned_phrase" in {i.code for i in validate(parse_article(md), KW, c)}
+
+
+def test_measured_text_strips_inline_markdown(good):
+    md = good.replace("Kitchen scraps", "**Kitchen** [scraps](https://x.example/s)", 1)
+    t = measured_text(parse_article(md))
+    assert "Kitchen scraps" in t and "**" not in t and "x.example" not in t
